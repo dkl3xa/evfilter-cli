@@ -5,6 +5,13 @@ export interface BlockWindow {
 
 export type TopicFilter = string | string[] | null;
 
+export interface LogFilter {
+  fromBlock: string;
+  toBlock: string;
+  address?: string;
+  topics?: TopicFilter[];
+}
+
 const DECIMAL_QUANTITY = /^[0-9]+$/;
 const HEX_QUANTITY = /^0x[0-9a-f]+$/i;
 const TOPIC_PATTERN = /^0x[0-9a-f]{2,64}$/i;
@@ -80,4 +87,29 @@ export function validateAddress(raw: string): string {
     throw new Error(`invalid address: ${raw}`);
   }
   return text.toLowerCase();
+}
+
+function toQuantity(value: number): string {
+  return `0x${value.toString(16)}`;
+}
+
+export function buildFilter(window: BlockWindow, topics: TopicFilter[] = [], address?: string): LogFilter {
+  if (window.toBlock < window.fromBlock) {
+    throw new Error("block window is reversed");
+  }
+  const filter: LogFilter = {
+    fromBlock: toQuantity(window.fromBlock),
+    toBlock: toQuantity(window.toBlock),
+  };
+  if (address !== undefined) {
+    filter.address = validateAddress(address);
+  }
+  if (topics.length > 0) {
+    filter.topics = topics;
+  }
+  return filter;
+}
+
+export function formatFilter(filter: LogFilter): string {
+  return JSON.stringify(filter, null, 2);
 }
